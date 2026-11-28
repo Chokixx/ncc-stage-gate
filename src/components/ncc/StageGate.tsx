@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { verifyStagePassword } from "@/lib/ncc/stage-content.functions";
 
 type Props = {
-  id: "gmat" | "alpha" | "beta" | "delta";
+  id: "gmat" | "alpha" | "beta" | "delta" | "omega";
   label: string;
   labelColor: string;
   borderAccent: string;

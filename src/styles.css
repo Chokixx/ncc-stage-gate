@@ -56,6 +56,10 @@
   --ncc-cream: #f1f1ed;
   --ncc-mint: #eff6f2;
   --ncc-steel: #c8d3df;
+  --omega-night: #073d36;
+  --omega-panel: #165c51;
+  --omega-gold: #e7bd63;
+  --omega-gold-soft: #f7ead0;
 
   --background: var(--ncc-cream);
   --foreground: #1a2a24;
@@ -125,8 +129,34 @@
   opacity: 1;
   transform: translateY(0);
 }
+.omega-firework {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+  animation: omega-burst 4s ease-out infinite;
+}
+.omega-firework span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 54px;
+  border-radius: 999px;
+  background: linear-gradient(to top, transparent, var(--omega-spark));
+  transform-origin: 50% 0;
+  transform: rotate(var(--omega-angle)) translateY(-5px);
+  box-shadow: 0 0 10px var(--omega-spark);
+}
+@keyframes omega-burst {
+  0%, 8% { opacity: 0; transform: scale(0.15); }
+  18% { opacity: 1; }
+  58% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.35) translateY(16px); }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
+  .omega-firework { animation: none; opacity: 0.45; transform: scale(0.8); }
 }
 

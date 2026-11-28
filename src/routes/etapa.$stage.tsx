@@ -9,8 +9,13 @@ import { createSubmissionUploads, submitCaseFiles } from "@/lib/ncc/submission.f
 import { supabase } from "@/integrations/supabase/client";
 import { listRegisteredTeams } from "@/lib/ncc/registered-teams.functions";
 import type { EquipoNCC } from "@/lib/ncc/equipos-2026";
+import {
+  OMEGA_MAX_FILE_BYTES,
+  STANDARD_MAX_FILE_BYTES,
+  omegaPresentationError,
+} from "@/lib/ncc/submission-validation";
 
-type StageId = "alpha" | "beta" | "delta";
+type StageId = "alpha" | "beta" | "delta" | "omega";
 
 const STAGE_CONFIG: Record<
   StageId,
@@ -29,23 +34,37 @@ const STAGE_CONFIG: Record<
   delta: {
     label: "DELTA",
     accent: "#9ebcac",
-    tagline: "Etapa final — Estrategia & presentación.",
+    tagline: "Etapa Delta — Estrategia & presentación.",
+  },
+  omega: {
+    label: "OMEGA",
+    accent: "#e7bd63",
+    tagline: "Gran final — Presentación & premiación.",
   },
 };
 
 
 export const Route = createFileRoute("/etapa/$stage")({
   component: StagePage,
-  head: () => ({
-    meta: [
-      { title: "Etapa — National Case Competition" },
-      { name: "description", content: "Contenido y descargables de la etapa." },
-      { property: "og:title", content: "Etapa — National Case Competition" },
-      { property: "og:description", content: "Contenido y descargables protegidos de la etapa." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ params }) => {
+    const stage = ["alpha", "beta", "delta", "omega"].includes(params.stage)
+      ? params.stage.toUpperCase()
+      : "Etapa";
+    const title = `${stage} — National Case Competition`;
+    const description = stage === "OMEGA"
+      ? "Entrega de la presentación final de Omega en PDF o PowerPoint."
+      : `Contenido y entregables protegidos de la etapa ${stage}.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
 });
 
 type StageContent = {
@@ -104,23 +123,27 @@ function StagePage() {
 
   const submitCase = async () => {
     setUploadError("");
-    const ndaRequired = Boolean(content?.nda_enabled);
+    const ndaRequired = stageId !== "omega" && Boolean(content?.nda_enabled);
     const email = upEmail.trim().toLowerCase();
     if (!upTeam.trim()) return setUploadError("Ingresa el nombre de tu equipo.");
     if (upName.trim().length < 3) return setUploadError("Ingresa tu nombre completo.");
     if (!/^\S+@\S+\.\S+$/.test(email)) return setUploadError("Ingresa un correo válido.");
     const youtubeMode = stageId === "delta";
+    const omegaMode = stageId === "omega";
     const youtubeUrl = upYoutube.trim();
     if (youtubeMode) {
       if (!/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i.test(youtubeUrl))
         return setUploadError("Pega un enlace válido de YouTube (https://youtube.com/... o https://youtu.be/...).");
+    } else if (omegaMode) {
+      const error = omegaPresentationError(upPdf?.name, upPdf?.size);
+      if (error) return setUploadError(error);
     } else {
       if (!upPdf) return setUploadError("Adjunta el caso resuelto en PDF.");
       if (upPdf.type !== "application/pdf") return setUploadError("El caso debe ser un archivo PDF.");
     }
     const pdfFile = youtubeMode ? null : upPdf;
-    const dataFile = youtubeMode ? null : upData;
-    const limit = 100 * 1024 * 1024;
+    const dataFile = youtubeMode || omegaMode ? null : upData;
+    const limit = omegaMode ? OMEGA_MAX_FILE_BYTES : STANDARD_MAX_FILE_BYTES;
     const ndaRows = ndaRequired
       ? ndaMembers.filter((member) => member.name.trim() || member.file)
       : ndaMembers.filter((member) => member.file);
@@ -153,7 +176,7 @@ function StagePage() {
       completeNdaRows.some((member) => member.file.size > limit) ||
       annexes.some((file) => file.size > limit)
     )
-      return setUploadError("Cada archivo debe pesar menos de 100 MB.");
+      return setUploadError(omegaMode ? "La presentación final no puede superar los 2 GB." : "Cada archivo debe pesar menos de 100 MB.");
     const password = localStorage.getItem(`ncc_${stageId}_password`);
     if (!password) {
       navigate({ to: "/", hash: stageId });
@@ -169,6 +192,7 @@ function StagePage() {
           password,
           team: upTeam.trim(),
           pdfName: pdfFile?.name ?? null,
+          pdfSize: pdfFile?.size ?? null,
           dataName: dataFile?.name ?? null,
           ndaNames: completeNdaRows.map((member) => member.file.name),
           ndaMembers: completeNdaRows.map((member) => member.name.trim()),
@@ -202,7 +226,7 @@ function StagePage() {
           team: upTeam.trim(),
           fullName: upName.trim(),
           email,
-          pdf: slots.pdf && pdfFile ? { path: slots.pdf.path, filename: pdfFile.name } : null,
+          pdf: slots.pdf && pdfFile ? { path: slots.pdf.path, filename: pdfFile.name, size: pdfFile.size } : null,
           data: slots.data && dataFile ? { path: slots.data.path, filename: dataFile.name } : null,
           youtubeUrl: youtubeMode ? youtubeUrl : null,
           nda: completeNdaRows.map((member, index) => {
@@ -230,9 +254,9 @@ function StagePage() {
 
   const stageId = stage as StageId;
   const config = STAGE_CONFIG[stageId];
-  const ndaRequired = Boolean(content?.nda_enabled);
+  const ndaRequired = stageId !== "omega" && Boolean(content?.nda_enabled);
   const useRegisteredRoster = stageId === "delta" && ndaRequired;
-  const showNda = ndaRequired || Boolean(content?.nda_signing_url) || Boolean(content?.nda_available);
+  const showNda = stageId !== "omega" && (ndaRequired || Boolean(content?.nda_signing_url) || Boolean(content?.nda_available));
   const ndaComplete = ndaMembers.length > 0 && ndaMembers.every((member) => member.name.trim().length >= 3 && member.file?.type === "application/pdf");
 
   useEffect(() => {
@@ -586,11 +610,13 @@ function StagePage() {
                 Entrega del caso
               </h3>
               <p className="text-sm text-[var(--muted-foreground)] mt-2">
-                {ndaRequired
-                  ? "Todos los integrantes deben firmar el NDA y adjuntar su comprobante individual en PDF antes de entregar. El Excel es opcional."
-                  : stageId === "delta"
-                    ? "Pega aquí el enlace de YouTube con la solución de tu equipo."
-                    : "Sube aquí la solución de tu equipo. El PDF es obligatorio; el archivo de Excel es opcional."}
+                {stageId === "omega"
+                  ? "Sube la presentación final de tu equipo en PDF, PPT o PPTX. Un solo archivo, de máximo 2 GB."
+                  : ndaRequired
+                    ? "Todos los integrantes deben firmar el NDA y adjuntar su comprobante individual en PDF antes de entregar. El Excel es opcional."
+                    : stageId === "delta"
+                      ? "Pega aquí el enlace de YouTube con la solución de tu equipo."
+                      : "Sube aquí la solución de tu equipo. El PDF es obligatorio; el archivo de Excel es opcional."}
               </p>
 
               <div className="mt-5 bg-white rounded-xl border border-[var(--ncc-steel)] p-6 md:p-8 max-w-2xl">
@@ -683,30 +709,32 @@ function StagePage() {
                       <>
                     <div>
                       <label htmlFor="up-pdf" className="block text-sm font-medium text-[var(--ncc-deep)]">
-                        Caso resuelto (PDF)
+                        {stageId === "omega" ? "Presentación final (PDF o PowerPoint)" : "Caso resuelto (PDF)"}
                       </label>
                       <input
                         id="up-pdf"
                         type="file"
-                        accept="application/pdf"
+                        accept={stageId === "omega" ? ".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" : "application/pdf"}
                         disabled={uploading || (ndaRequired && !ndaComplete)}
                         onChange={(e) => setUpPdf(e.target.files?.[0] ?? null)}
                         className="mt-2 w-full rounded-md border border-[var(--ncc-steel)] bg-background px-3 py-2.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-[var(--ncc-mint)] file:px-3 file:py-1.5 file:text-[var(--ncc-deep)]"
                       />
                     </div>
-                    <div>
-                      <label htmlFor="up-data" className="block text-sm font-medium text-[var(--ncc-deep)]">
-                        Archivo de Excel (opcional)
-                      </label>
-                      <input
-                        id="up-data"
-                        type="file"
-                        accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-                        disabled={uploading || (ndaRequired && !ndaComplete)}
-                        onChange={(e) => setUpData(e.target.files?.[0] ?? null)}
-                        className="mt-2 w-full rounded-md border border-[var(--ncc-steel)] bg-background px-3 py-2.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-[var(--ncc-mint)] file:px-3 file:py-1.5 file:text-[var(--ncc-deep)]"
-                      />
-                    </div>
+                    {stageId !== "omega" && (
+                      <div>
+                        <label htmlFor="up-data" className="block text-sm font-medium text-[var(--ncc-deep)]">
+                          Archivo de Excel (opcional)
+                        </label>
+                        <input
+                          id="up-data"
+                          type="file"
+                          accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                          disabled={uploading || (ndaRequired && !ndaComplete)}
+                          onChange={(e) => setUpData(e.target.files?.[0] ?? null)}
+                          className="mt-2 w-full rounded-md border border-[var(--ncc-steel)] bg-background px-3 py-2.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-[var(--ncc-mint)] file:px-3 file:py-1.5 file:text-[var(--ncc-deep)]"
+                        />
+                      </div>
+                    )}
                       </>
                     )}
                     {showNda && (
@@ -792,6 +820,7 @@ function StagePage() {
                         {ndaRequired && <p className="mt-3 text-xs text-muted-foreground">{ndaComplete ? "Comprobantes adjuntos de todos los integrantes." : "Pendiente: comprobante individual de cada integrante para habilitar la entrega."}</p>}
                       </div>
                     )}
+                    {stageId !== "omega" && (
                     <div className="rounded-lg border border-[var(--ncc-steel)] bg-[var(--ncc-cream)] p-4">
                       <label htmlFor="up-annexes" className="block text-sm font-medium text-[var(--ncc-deep)]">
                         Anexos (opcional)
@@ -824,6 +853,12 @@ function StagePage() {
                         </ul>
                       )}
                     </div>
+                    )}
+                    {stageId === "omega" && (
+                      <p className="text-xs text-[var(--muted-foreground)]">
+                        Para archivos grandes, la subida puede tardar varios minutos. No cierres ni recargues esta página hasta ver la confirmación.
+                      </p>
+                    )}
                     <Button
                       type="button"
                       onClick={() => void submitCase()}

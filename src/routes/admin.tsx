@@ -857,7 +857,7 @@ function SubmissionsAdmin({ password }: { password: string }) {
 // ============== STAGES ==============
 type StageRow = {
   id: string;
-  stage: "alpha" | "beta" | "delta";
+  stage: "alpha" | "beta" | "delta" | "omega";
   intro: string;
   sponsor_enabled: boolean;
   sponsor_name: string;
@@ -877,6 +877,7 @@ const STAGE_LABELS: Record<StageRow["stage"], string> = {
   alpha: "ALPHA",
   beta: "BETA",
   delta: "DELTA",
+  omega: "OMEGA",
 };
 
 function StagesAdmin({ password }: { password: string }) {
@@ -1186,6 +1187,7 @@ function StageCard({
         </div>
 
         {/* NDA firmado */}
+        {row.stage !== "omega" && (
         <div className="border border-[var(--ncc-steel)] rounded-lg p-4">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2">
@@ -1247,6 +1249,7 @@ function StageCard({
               : "Con la exigencia quitada, los equipos pueden entregar el caso sin adjuntar comprobantes del NDA. El enlace de firma queda guardado para volver a exigirlos cuando quieras."}
           </p>
         </div>
+        )}
       </div>
 
       <div className="mt-6 flex justify-end">

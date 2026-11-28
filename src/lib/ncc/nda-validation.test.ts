@@ -1,6 +1,6 @@
 import { describe, it as test } from "node:test";
 import { throws, doesNotThrow } from "node:assert/strict";
-import { assertAllNdaMembers } from "./nda-validation";
+import { assertAllNdaMembers } from "./nda-validation.ts";
 
 describe("NDA de todos los integrantes", () => {
   const members = ["Ana María", "Luis Gómez", "Juan Pérez", "Sara Díaz"];

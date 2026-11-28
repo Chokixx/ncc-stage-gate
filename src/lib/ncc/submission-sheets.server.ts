@@ -22,7 +22,7 @@ const HEADERS = [
   "Equipo",
   "Nombre",
   "Correo",
-  "Archivo PDF",
+  "Archivo PDF / PowerPoint",
   "Archivo Excel",
   "NDA Firmados",
   "Enlaces NDA",
@@ -44,19 +44,18 @@ async function ensureTab() {
   }
 }
 
-// La hoja "Entregas" ya existía sin las columnas de NDA; se escriben por si acaso
-// antes de guardar una entrega que sí los trae.
+// Completa los encabezados añadidos después de crear la hoja "Entregas".
 async function ensureNdaColumns() {
   const res = await fetch(
-    `${GATEWAY_URL}/spreadsheets/${SHEET_ID}/values/${TAB}!H1:K1?valueInputOption=USER_ENTERED`,
+    `${GATEWAY_URL}/spreadsheets/${SHEET_ID}/values/${TAB}!F1:K1?valueInputOption=USER_ENTERED`,
     {
       method: "PUT",
       headers: authHeaders(),
-      body: JSON.stringify({ values: [HEADERS.slice(7)] }),
+      body: JSON.stringify({ values: [HEADERS.slice(5)] }),
     },
   );
   if (!res.ok) {
-    console.error(`[Entregas] no se pudieron escribir los encabezados de NDA [${res.status}]`);
+    console.error(`[Entregas] no se pudieron actualizar los encabezados [${res.status}]`);
   }
 }
 
@@ -91,7 +90,7 @@ export async function appendSubmissionRow(input: {
     (input.annexes ?? []).map((item) => `${item.name}: ${item.url}`).join("\n"),
   ];
 
-  if (input.nda.length > 0 || input.youtubeUrl || input.annexes?.length) await ensureNdaColumns();
+  if (input.stage === "omega" || input.nda.length > 0 || input.youtubeUrl || input.annexes?.length) await ensureNdaColumns();
 
   const res = await fetch(
     `${GATEWAY_URL}/spreadsheets/${SHEET_ID}/values/${TAB}!A:K:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,

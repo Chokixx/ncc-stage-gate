@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { omegaPresentationError } from "./submission-validation";
 
-const STAGE_VALUES = ["alpha", "beta", "delta"] as const;
+const STAGE_VALUES = ["alpha", "beta", "delta", "omega"] as const;
 type Stage = (typeof STAGE_VALUES)[number];
 const BUCKET = "case-submissions";
 const MAX_MEMBERS = 10;
@@ -16,6 +17,8 @@ function passwordFor(stage: Stage): string | undefined {
       return pick("PASS_BETA", "VITE_PASS_BETA");
     case "delta":
       return pick("PASS_DELTA", "VITE_PASS_DELTA", "VITE_PASS_OMEGA");
+    case "omega":
+      return pick("PASS_OMEGA", "VITE_PASS_OMEGA");
   }
 }
 
@@ -39,12 +42,29 @@ async function stageRequiresNda(stage: Stage) {
 }
 
 export const YOUTUBE_URL_RE = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/\S+$/i;
-// Delta se entrega solo con un enlace de YouTube; las demás etapas con PDF.
+// Delta se entrega solo con un enlace de YouTube; Omega con un PDF o PowerPoint.
 const usesYoutube = (stage: Stage) => stage === "delta";
 
 const safe = (s: string, n = 120) => s.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, n);
 
-/** Step 1: issue signed upload URLs so files go straight to storage (up to 100 MB). */
+function assertOmegaPayload(input: {
+  stage: Stage;
+  filename: string | null | undefined;
+  size: number | null | undefined;
+  hasData: boolean;
+  hasNda: boolean;
+  hasAnnexes: boolean;
+  youtubeUrl?: string | null;
+}) {
+  if (input.stage !== "omega") return;
+  const error = omegaPresentationError(input.filename, input.size);
+  if (error) throw new Error(error);
+  if (input.hasData || input.hasNda || input.hasAnnexes || input.youtubeUrl) {
+    throw new Error("Omega admite únicamente un archivo PDF o PowerPoint de hasta 2 GB.");
+  }
+}
+
+/** Step 1: issue signed upload URLs so files go straight to private storage. */
 export const createSubmissionUploads = createServerFn({ method: "POST" })
   .inputValidator((i) =>
     z
@@ -53,6 +73,7 @@ export const createSubmissionUploads = createServerFn({ method: "POST" })
         password: z.string().min(1).max(200),
         team: z.string().min(1).max(200),
         pdfName: z.string().min(1).max(200).nullable().optional(),
+        pdfSize: z.number().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
         dataName: z.string().min(1).max(200).nullable().optional(),
         ndaNames: z.array(z.string().min(1).max(200)).max(MAX_MEMBERS).default([]),
         ndaMembers: z.array(z.string().min(2).max(120)).max(MAX_MEMBERS).default([]),
@@ -62,7 +83,15 @@ export const createSubmissionUploads = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     assertPassword(data.stage, data.password);
-    if (await stageRequiresNda(data.stage)) {
+    assertOmegaPayload({
+      stage: data.stage,
+      filename: data.pdfName,
+      size: data.pdfSize,
+      hasData: Boolean(data.dataName),
+      hasNda: data.ndaNames.length > 0,
+      hasAnnexes: data.annexNames.length > 0,
+    });
+    if (data.stage !== "omega" && (await stageRequiresNda(data.stage))) {
       if (data.ndaNames.length === 0) {
         throw new Error("Esta etapa exige subir el NDA firmado por cada integrante.");
       }
@@ -87,7 +116,7 @@ export const createSubmissionUploads = createServerFn({ method: "POST" })
     };
     return {
       pdf: data.pdfName && !usesYoutube(data.stage) ? await sign(data.pdfName, "entrega") : null,
-      data: data.dataName && !usesYoutube(data.stage) ? await sign(data.dataName, "datos") : null,
+      data: data.dataName && !usesYoutube(data.stage) && data.stage !== "omega" ? await sign(data.dataName, "datos") : null,
       nda: await Promise.all(data.ndaNames.map((name, index) => sign(name, `nda${index + 1}`))),
       annexes: await Promise.all(data.annexNames.map((name, index) => sign(name, `anexo${index + 1}`))),
     };
@@ -103,7 +132,11 @@ export const submitCaseFiles = createServerFn({ method: "POST" })
         team: z.string().min(1).max(200),
         fullName: z.string().min(3).max(200),
         email: z.string().email().max(254),
-        pdf: z.object({ path: z.string().min(1).max(400), filename: z.string().min(1).max(200) }).nullable().optional(),
+        pdf: z.object({
+          path: z.string().min(1).max(400),
+          filename: z.string().min(1).max(200),
+          size: z.number().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
+        }).nullable().optional(),
         youtubeUrl: z.string().max(500).nullable().optional(),
         data: z
           .object({ path: z.string().min(1).max(400), filename: z.string().min(1).max(200) })
@@ -139,14 +172,23 @@ export const submitCaseFiles = createServerFn({ method: "POST" })
       throw new Error("Ruta de archivo inválida.");
     }
     const youtubeUrl = data.youtubeUrl?.trim() || null;
+    assertOmegaPayload({
+      stage: data.stage,
+      filename: data.pdf?.filename,
+      size: data.pdf?.size,
+      hasData: Boolean(data.data),
+      hasNda: data.nda.length > 0,
+      hasAnnexes: data.annexes.length > 0,
+      youtubeUrl,
+    });
     if (usesYoutube(data.stage)) {
       if (!youtubeUrl || !YOUTUBE_URL_RE.test(youtubeUrl)) {
         throw new Error("Pega un enlace válido de YouTube.");
       }
-    } else if (!data.pdf) {
+    } else if (data.stage !== "omega" && !data.pdf) {
       throw new Error("Adjunta el caso resuelto en PDF.");
     }
-    if (await stageRequiresNda(data.stage)) {
+    if (data.stage !== "omega" && (await stageRequiresNda(data.stage))) {
       if (data.nda.length === 0) throw new Error("Esta etapa exige subir el NDA firmado por cada integrante.");
       if (data.stage === "delta") {
         const { validateTeamNda } = await import("./nda-roster.server");
@@ -168,7 +210,7 @@ export const submitCaseFiles = createServerFn({ method: "POST" })
     };
 
     const pdfUrl = data.pdf && !usesYoutube(data.stage) ? await link(data.pdf.path) : null;
-    const dataUrl = data.data && !usesYoutube(data.stage) ? await link(data.data.path) : null;
+    const dataUrl = data.data && !usesYoutube(data.stage) && data.stage !== "omega" ? await link(data.data.path) : null;
     const nda = await Promise.all(
       data.nda.map(async (item) => ({ member: item.member.trim(), url: await link(item.path) })),
     );

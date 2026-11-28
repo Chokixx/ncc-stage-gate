@@ -228,7 +228,7 @@ export const adminListSubmissions = createServerFn({ method: "POST" })
   });
 
 // ---------- Stage Content ----------
-const StageId = z.enum(["alpha", "beta", "delta"]);
+const StageId = z.enum(["alpha", "beta", "delta", "omega"]);
 const FileKind = z.enum(["sponsor_logo", "case_pdf", "case_data", "nda"]);
 
 export const adminListStageContent = createServerFn({ method: "POST" })

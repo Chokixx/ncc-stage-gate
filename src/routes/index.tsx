@@ -4,6 +4,7 @@ import { Hero } from "@/components/ncc/Hero";
 
 import { MisionVision } from "@/components/ncc/MisionVision";
 import { StageGate } from "@/components/ncc/StageGate";
+import { OmegaGate } from "@/components/ncc/OmegaGate";
 import { Patrocinadores } from "@/components/ncc/Patrocinadores";
 import { Inscripcion } from "@/components/ncc/Inscripcion";
 import { Contacto } from "@/components/ncc/Contacto";
@@ -41,6 +42,7 @@ function Index() {
         <Inscripcion />
         <Patrocinadores />
         <MisionVision />
+        <OmegaGate />
         <StageGate
           id="gmat"
           label="GMAT"

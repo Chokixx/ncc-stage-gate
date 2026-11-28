@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-const STAGE_VALUES = ["gmat", "alpha", "beta", "delta"] as const;
+const STAGE_VALUES = ["gmat", "alpha", "beta", "delta", "omega"] as const;
 type Stage = (typeof STAGE_VALUES)[number];
 
 function passwordFor(stage: Stage): string | undefined {
@@ -19,6 +19,8 @@ function passwordFor(stage: Stage): string | undefined {
       return pick("PASS_BETA", "VITE_PASS_BETA");
     case "delta":
       return pick("PASS_DELTA", "VITE_PASS_DELTA", "VITE_PASS_OMEGA");
+    case "omega":
+      return pick("PASS_OMEGA", "VITE_PASS_OMEGA");
   }
 }
 

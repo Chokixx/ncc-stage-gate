@@ -7,6 +7,7 @@ const links = [
   { label: "Inicio", target: "inicio" },
   { label: "Inscripción", target: "inscripcion" },
   { label: "Patrocinadores", target: "patrocinadores" },
+  { label: "OMEGA", target: "omega" },
   { label: "GMAT", target: "gmat" },
   { label: "ALPHA", target: "alpha" },
   { label: "BETA", target: "beta" },
@@ -121,7 +122,7 @@ export function Navbar() {
       </div>
 
       <div
-        className={`md:hidden overflow-hidden transition-[max-height] duration-300 ease-out ${open ? "max-h-[480px]" : "max-h-0"}`}
+        className={`md:hidden overflow-hidden transition-[max-height] duration-300 ease-out ${open ? "max-h-[640px]" : "max-h-0"}`}
       >
         <nav className="border-t border-[var(--ncc-steel)] bg-white">
           <div className="max-w-7xl mx-auto px-5 py-2 flex flex-col">
