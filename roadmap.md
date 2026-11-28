@@ -12,3 +12,6 @@
 - [x] Cambiar el NDA de Delta al enlace de firma y exigir comprobantes de todos los integrantes.
 - [x] Comprobar el enlace y el bloqueo de entrega con un comprobante faltante; conservar el registro de comprobantes en Entregas.
 - [x] Añadir en el panel un botón para quitar o volver a exigir el NDA por etapa; dejar Delta sin exigencia.
+- [ ] Crear el acceso Omega, grande y animado, antes de las demás etapas.
+- [ ] Habilitar la entrega final de un PDF o PowerPoint de hasta 2 GB y registrarla en Sheets.
+- [ ] Verificar el acceso con contraseña, la entrega y la compilación.
