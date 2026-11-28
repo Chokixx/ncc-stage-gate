@@ -27,3 +27,13 @@ export const getGmatTeamToken = createServerFn({ method: "POST" })
     if (!row) throw new Error("Equipo no encontrado.");
     return { token: (row as { access_token: string }).access_token };
   });
+
+// Lists only GMAT team names (never access tokens) for the team picker.
+export const listGmatTeamNames = createServerFn({ method: "GET" }).handler(async () => {
+  const { data, error } = await supabaseAdmin.from("gmat_teams").select("name").order("position");
+  if (error) {
+    console.error("[gmat-team] list error", error);
+    return { teams: [] as string[] };
+  }
+  return { teams: (data ?? []).map((r) => r.name) };
+});

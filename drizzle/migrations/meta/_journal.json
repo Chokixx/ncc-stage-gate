@@ -15,6 +15,13 @@
       "when": 1795829903081,
       "tag": "0001_add_omega_final_stage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795830759522,
+      "tag": "0002_lock_team_tables",
+      "breakpoints": true
     }
   ]
 }

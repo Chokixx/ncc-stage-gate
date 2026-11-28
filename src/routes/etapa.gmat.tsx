@@ -3,8 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, AlertTriangle } from "lucide-react";
 import { Navbar } from "@/components/ncc/Navbar";
 import { Footer } from "@/components/ncc/Footer";
-import { supabase } from "@/integrations/supabase/client";
-import { getGmatTeamToken } from "@/lib/ncc/gmat-team.functions";
+import { getGmatTeamToken, listGmatTeamNames } from "@/lib/ncc/gmat-team.functions";
 
 export const Route = createFileRoute("/etapa/gmat")({
   component: GmatTeamSelectPage,
@@ -36,11 +35,12 @@ function GmatTeamSelectPage() {
   useEffect(() => {
     if (isQuizRoute) return;
     (async () => {
-      const { data } = await supabase
-        .from("gmat_teams")
-        .select("name")
-        .order("position");
-      setTeams((data ?? []).map((r) => r.name));
+      try {
+        const { teams: names } = await listGmatTeamNames();
+        setTeams(names);
+      } catch {
+        setTeams([]);
+      }
     })();
   }, [isQuizRoute]);
 
