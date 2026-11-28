@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Download, FileText, ExternalLink, Upload, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Download, FileText, ExternalLink, Upload, CheckCircle2, Sparkles, Trophy, FileUp } from "lucide-react";
+import { OmegaFireworks } from "@/components/ncc/OmegaGate";
 import { Navbar } from "@/components/ncc/Navbar";
 import { Footer } from "@/components/ncc/Footer";
 import { Button } from "@/components/ui/button";
@@ -380,8 +381,42 @@ function StagePage() {
   return (
     <div className="min-h-screen bg-[var(--ncc-cream)] flex flex-col">
       <Navbar />
-      <main className="flex-1">
+      <main className={stageId === "omega" ? "flex-1 bg-[var(--omega-night)]" : "flex-1"}>
         {/* Hero / header */}
+        {stageId === "omega" ? (
+          <section className="relative isolate w-full overflow-hidden bg-[var(--omega-night)]">
+            <OmegaFireworks />
+            <div className="relative mx-auto max-w-5xl px-6 py-16 text-center md:py-24">
+              <Link
+                to="/"
+                className="mb-8 inline-flex items-center gap-2 text-sm text-primary-foreground/80 transition-colors hover:text-primary-foreground"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Volver al inicio
+              </Link>
+              <div className="flex justify-center">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[var(--omega-gold)] px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-[var(--omega-gold)]">
+                  <Sparkles className="h-4 w-4" />
+                  Gran final · NCC 2026
+                </div>
+              </div>
+              <h1 className="mt-6 font-serif text-6xl leading-none text-primary-foreground md:text-8xl">OMEGA</h1>
+              <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-primary-foreground/85 md:text-xl">
+                Llegó el momento. Sube la presentación final de tu equipo y cierra el National Case Competition en lo más alto.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm text-primary-foreground/85">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[var(--omega-panel)] px-4 py-2">
+                  <Trophy className="h-4 w-4 text-[var(--omega-gold)]" />
+                  Entrega de la final
+                </span>
+                <span className="inline-flex items-center gap-2 rounded-full bg-[var(--omega-panel)] px-4 py-2">
+                  <FileUp className="h-4 w-4 text-[var(--omega-gold)]" />
+                  PDF o PowerPoint · hasta 2 GB
+                </span>
+              </div>
+            </div>
+          </section>
+        ) : (
         <section
           className="w-full"
           style={{ backgroundColor: "#125b50" }}
@@ -405,10 +440,12 @@ function StagePage() {
             </p>
           </div>
         </section>
+        )}
 
         {/* Case description */}
-        <section className="w-full">
-          <div className="max-w-5xl mx-auto px-6 py-16 md:py-20">
+        <section className={stageId === "omega" ? "w-full bg-[var(--omega-night)]" : "w-full"}>
+          <div className={stageId === "omega" ? "max-w-3xl mx-auto px-6 pb-20" : "max-w-5xl mx-auto px-6 py-16 md:py-20"}>
+            {stageId !== "omega" && (<>
             <div
               className="bg-white rounded-xl border border-[var(--ncc-steel)] p-8 md:p-10 shadow-[0_4px_24px_rgba(18,91,80,0.06)]"
               style={{ borderLeft: `4px solid ${config.accent}` }}
@@ -604,12 +641,13 @@ function StagePage() {
               )}
             </div>
 
+            </>)}
             {/* Entrega del caso */}
-            <div className="mt-12">
-              <h3 className="font-serif text-2xl md:text-3xl text-[var(--ncc-deep)]">
+            <div className={stageId === "omega" ? "" : "mt-12"}>
+              <h3 className={stageId === "omega" ? "sr-only" : "font-serif text-2xl md:text-3xl text-[var(--ncc-deep)]"}>
                 Entrega del caso
               </h3>
-              <p className="text-sm text-[var(--muted-foreground)] mt-2">
+              <p className={stageId === "omega" ? "text-center text-sm text-primary-foreground/80" : "text-sm text-[var(--muted-foreground)] mt-2"}>
                 {stageId === "omega"
                   ? "Sube la presentación final de tu equipo en PDF, PPT o PPTX. Un solo archivo, de máximo 2 GB."
                   : ndaRequired
@@ -619,7 +657,7 @@ function StagePage() {
                       : "Sube aquí la solución de tu equipo. El PDF es obligatorio; el archivo de Excel es opcional."}
               </p>
 
-              <div className="mt-5 bg-white rounded-xl border border-[var(--ncc-steel)] p-6 md:p-8 max-w-2xl">
+              <div className={stageId === "omega" ? "mt-5 mx-auto max-w-2xl rounded-2xl border border-[var(--omega-gold)] bg-card p-7 md:p-10 shadow-[0_24px_80px_rgba(0,0,0,0.28)]" : "mt-5 bg-white rounded-xl border border-[var(--ncc-steel)] p-6 md:p-8 max-w-2xl"}>
                 {uploadDone ? (
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="h-6 w-6 text-[var(--ncc-deep)] shrink-0" />

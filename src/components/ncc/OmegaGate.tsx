@@ -11,6 +11,26 @@ const FIREWORKS = [
   { left: "18%", top: "78%", delay: "2.8s", color: "var(--ncc-mist)" },
 ];
 
+export function OmegaFireworks() {
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {FIREWORKS.map((firework, index) => (
+        <div
+          key={index}
+          className="omega-firework"
+          style={{ left: firework.left, top: firework.top, animationDelay: firework.delay, "--omega-spark": firework.color } as CSSProperties}
+        >
+          {Array.from({ length: 12 }, (_, spark) => (
+            <span key={spark} style={{ "--omega-angle": `${spark * 30}deg` } as CSSProperties} />
+          ))}
+        </div>
+      ))}
+      <div className="absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-[var(--ncc-medium)] opacity-20 blur-3xl" />
+      <div className="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-[var(--omega-gold)] opacity-10 blur-3xl" />
+    </div>
+  );
+}
+
 export function OmegaGate() {
   const navigate = useNavigate();
   const verify = useServerFn(verifyStagePassword);
