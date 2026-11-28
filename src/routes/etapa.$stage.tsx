@@ -381,11 +381,11 @@ function StagePage() {
   return (
     <div className="min-h-screen bg-[var(--ncc-cream)] flex flex-col">
       <Navbar />
-      <main className={stageId === "omega" ? "flex-1 bg-[var(--omega-night)]" : "flex-1"}>
+      <main className={stageId === "omega" ? "relative isolate flex-1 overflow-hidden bg-[var(--omega-night)]" : "flex-1"}>
+        {stageId === "omega" && <OmegaFireworks />}
         {/* Hero / header */}
         {stageId === "omega" ? (
-          <section className="relative isolate w-full overflow-hidden bg-[var(--omega-night)]">
-            <OmegaFireworks />
+          <section className="relative w-full">
             <div className="relative mx-auto max-w-5xl px-6 py-16 text-center md:py-24">
               <Link
                 to="/"
@@ -414,6 +414,7 @@ function StagePage() {
                   PDF o PowerPoint · hasta 2 GB
                 </span>
               </div>
+              <OmegaDeadline />
             </div>
           </section>
         ) : (
@@ -443,7 +444,7 @@ function StagePage() {
         )}
 
         {/* Case description */}
-        <section className={stageId === "omega" ? "w-full bg-[var(--omega-night)]" : "w-full"}>
+        <section className={stageId === "omega" ? "relative w-full" : "w-full"}>
           <div className={stageId === "omega" ? "max-w-3xl mx-auto px-6 pb-20" : "max-w-5xl mx-auto px-6 py-16 md:py-20"}>
             {stageId !== "omega" && (<>
             <div
@@ -919,6 +920,48 @@ function StagePage() {
         </section>
       </main>
       <Footer />
+    </div>
+  );
+}
+
+// Hora límite de la entrega final (solo informativa; no bloquea la entrega).
+const OMEGA_DEADLINE = new Date("2026-11-28T12:59:00-05:00").getTime();
+
+function OmegaDeadline() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const diff = now === null ? null : Math.max(0, OMEGA_DEADLINE - now);
+  const parts = diff === null ? null : [
+    { v: Math.floor(diff / 3_600_000), l: "Horas" },
+    { v: Math.floor((diff / 60_000) % 60), l: "Minutos" },
+    { v: Math.floor((diff / 1000) % 60), l: "Segundos" },
+  ];
+  return (
+    <div className="mx-auto mt-10 max-w-xl rounded-2xl border border-[var(--omega-gold)] bg-[var(--omega-panel)]/70 px-6 py-6 backdrop-blur-sm">
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--omega-gold)]">
+        Plazo de entrega
+      </p>
+      <p className="mt-2 font-serif text-2xl text-primary-foreground md:text-3xl">
+        Hasta las 12:59 p. m. del 28 de noviembre
+      </p>
+      {parts && diff! > 0 ? (
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          {parts.map((p) => (
+            <div key={p.l} className="rounded-xl bg-[var(--omega-night)]/80 py-3">
+              <p className="font-serif text-3xl tabular-nums text-[var(--omega-gold)] md:text-4xl">
+                {String(p.v).padStart(2, "0")}
+              </p>
+              <p className="mt-1 text-[11px] uppercase tracking-widest text-primary-foreground/70">{p.l}</p>
+            </div>
+          ))}
+        </div>
+      ) : parts ? (
+        <p className="mt-3 text-sm text-primary-foreground/80">El plazo de entrega terminó.</p>
+      ) : null}
     </div>
   );
 }
